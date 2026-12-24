@@ -7,7 +7,6 @@
   "private": true,
   "scripts": {
     "icons": "node scripts/make-icons.js",
-    "icon": "node scripts/run-electron.js scripts/make-icon.js",
     "module": "node scripts/make-module.js"
   }
 }
