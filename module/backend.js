@@ -4,6 +4,7 @@
 const { execFile, spawn } = require("child_process");
 const fs = require("fs");
 const path = require("path");
+const { readJson, writeJson } = require("./safe-file");
 const wifi = require("./wifi");
 // Linux: motor em JS no lugar do engine.ps1 (mesmos pedidos e campos)
 const IS_WIN = process.platform === "win32";
@@ -46,9 +47,8 @@ const kindOf = (name) => { for (const [id, label, re] of KINDS) if (re.test(name
 
 exports.activate = (ctx) => {
   const PREFS = path.join(ctx.dataDir, "prefs.json");
-  const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };
   let prefs = readJson(PREFS, {});
-  const savePrefs = () => { fs.mkdirSync(ctx.dataDir, { recursive: true }); fs.writeFileSync(PREFS, JSON.stringify(prefs, null, 1)); };
+  const savePrefs = () => { writeJson(PREFS, prefs, 1); };
 
   // ---------------------------------------------------------------- motor (PowerShell aberto, responde em JSON)
   let eng = null, seq = 0;
