@@ -1,4 +1,4 @@
-# Teia
+# Rede
 
 > Antes chamado **Piphin Rede**. Os arquivos, pastas e dados continuam com o nome antigo.
 
@@ -10,7 +10,7 @@ Gerenciador de rede, módulo da [Central](https://github.com/Ruiso-Outside/Arasa
 - **Aparelhos**: celulares, PCs, TVs e outros aparelhos da rede, com nome, IP, MAC e endereço privado; dá para dar nomes a eles
 - **Testes**: velocidade da internet (servidores da Cloudflare, só quando você clica), ping e oscilação até o roteador e a internet, rapidez do DNS
 - **Ferramentas**: limpar o cache de DNS, renovar o IP, atalhos para as configurações de rede do Windows
-- **IA**: com o Oráculo, a IA vê a conexão, faz o diagnóstico, lista as redes Wi-Fi e testa a velocidade (ferramentas no `module/module.json`)
+- **IA**: com a IA local, a IA vê a conexão, faz o diagnóstico, lista as redes Wi-Fi e testa a velocidade (ferramentas no `module/module.json`)
 
 O diagnóstico olha: sinal fraco, faixa de 2,4 GHz quando há 5 GHz, canal disputado com vizinhos, velocidade do Wi-Fi baixa, roteador de geração mais antiga que o PC, rede aberta, cabo limitado a 100 Mbps, ping e perda até o roteador e a internet, DNS lento, Windows Update baixando, Otimização de Entrega enviando para a internet, torrent aberto, VPN e uso alto no momento.
 
