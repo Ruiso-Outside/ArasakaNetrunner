@@ -4,6 +4,7 @@
 const { execFile, spawn } = require("child_process");
 const fs = require("fs");
 const path = require("path");
+const { readJson, writeJson } = require("./safe-file");
 const wifi = require("./wifi");
 // Linux: motor em JS no lugar do engine.ps1 (mesmos pedidos e campos)
 const IS_WIN = process.platform === "win32";
@@ -46,9 +47,8 @@ const kindOf = (name) => { for (const [id, label, re] of KINDS) if (re.test(name
 
 exports.activate = (ctx) => {
   const PREFS = path.join(ctx.dataDir, "prefs.json");
-  const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };
   let prefs = readJson(PREFS, {});
-  const savePrefs = () => { fs.mkdirSync(ctx.dataDir, { recursive: true }); fs.writeFileSync(PREFS, JSON.stringify(prefs, null, 1)); };
+  const savePrefs = () => { writeJson(PREFS, prefs, 1); };
 
   // ---------------------------------------------------------------- motor (PowerShell aberto, responde em JSON)
   let eng = null, seq = 0;
@@ -280,7 +280,7 @@ exports.activate = (ctx) => {
       const ping = Math.round(Math.min(...pings));
       // download: 4 conexões ao mesmo tempo pedindo pedaços de 25 MB
       const phase = async (kind, dur) => {
-        let bytes = 0; const t0 = performance.now(), end = t0 + dur * 1000;
+        let bytes = 0, chunk = 256 * 1024; const t0 = performance.now(), end = t0 + dur * 1000;
         const tick = setInterval(() => ctx.emit("speed", { phase: kind, mbps: (bytes * 8) / ((performance.now() - t0) / 1000) / 1e6 }), 400);
         const worker = async () => {
           while (performance.now() < end && !ac.signal.aborted) {
@@ -292,9 +292,11 @@ exports.activate = (ctx) => {
                 const rd = res.body.getReader();
                 for (;;) { const { done, value } = await rd.read(); if (done) break; bytes += value.length; }
               } else {
-                const body = new Uint8Array(4 * 1024 * 1024);
+                // começa com pedaços pequenos (conexão lenta também termina vários) e aumenta quando a rede é rápida
+                const body = new Uint8Array(chunk), s0 = performance.now();
                 await fetch(`${BASE}/__up`, { method: "POST", body, signal: sub.signal });
                 bytes += body.length;
+                if (performance.now() - s0 < 400) chunk = Math.min(8 * 1024 * 1024, body.length * 2);
               }
             } catch { /* fim do tempo */ } finally { clearTimeout(stop); ac.signal.removeEventListener("abort", onAbort); }
           }
@@ -370,7 +372,7 @@ exports.activate = (ctx) => {
       const gw = lat.find((x) => x.id === "gateway"), net = lat.filter((x) => x.id !== "gateway");
       const netOk = net.filter((x) => x.avg != null), netAvg = netOk.length ? Math.min(...netOk.map((x) => x.avg)) : null, netLoss = net.length ? Math.min(...net.map((x) => x.loss)) : 100;
       // internet
-      if (gw && gw.loss === 100) add("alto", "gateway", "O roteador não responde", "O PC está conectado, mas o roteador não respondeu ao ping. Desligue o roteador da tomada por 30 segundos e ligue de novo.", "renew");
+      if (gw && gw.loss === 100 && netLoss === 100) add("alto", "gateway", "O roteador não responde", "O PC está conectado, mas o roteador não respondeu ao ping. Desligue o roteador da tomada por 30 segundos e ligue de novo.", "renew");
       else if (netLoss === 100) add("alto", "internet", "O roteador responde, mas a internet não", "A rede da sua casa está funcionando, mas não chega na internet. Reinicie o modem/roteador; se continuar, o problema é na operadora.");
       // Wi-Fi
       if (ov.wifi) {
